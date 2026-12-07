@@ -1,7 +1,7 @@
 import { createMeteroid } from "@meteroid/browser";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Gate, MeteroidProvider, PricingTable, UsageMeter, useCustomer } from "../src/index.js";
+import { Gate, MeteroidProvider, PricingTable, UsageMeter, useCustomer, usePlanChange } from "../src/index.js";
 
 afterEach(cleanup);
 
@@ -54,11 +54,27 @@ const ROUTES: Record<string, unknown> = {
   "/api/client/v2/entitlements": ENTITLEMENTS,
   "/api/client/v2/pricing-pages/cloud": PAGE,
   "/api/client/v2/customer": { id: "cus_1", name: "Acme", type: "company", currency: "EUR" },
+  "/api/client/v2/subscriptions/sub_1/plan-change/preview": {
+    plan: { id: "plan_pro", code: "pro" },
+    plan_name: "Pro",
+    effective_date: "2026-12-07",
+    direction: "upgrade",
+    applies_now: true,
+    currency: "EUR",
+    charges: [],
+  },
+  "/api/client/v2/subscriptions/sub_1/plan-change": {
+    status: "completed",
+    direction: "upgrade",
+    effective_date: "2026-12-07",
+    invoice_pending: true,
+  },
 };
 
-function client() {
-  const fetch = async (input: string | URL | Request) => {
+function client(calls: string[] = []) {
+  const fetch = async (input: string | URL | Request, init?: RequestInit) => {
     const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+    calls.push(`${init?.method ?? "GET"} ${path}${init?.body ? ` ${init.body}` : ""}`);
     const body = ROUTES[path];
     return new Response(JSON.stringify(body ?? { status: 404, code: "not_found" }), {
       status: body ? 200 : 404,
@@ -108,6 +124,37 @@ describe("@meteroid/react", () => {
     const current = await screen.findByRole("button", { name: "Current plan" });
     expect((current as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Upgrade" })).toBeTruthy();
+  });
+
+  it("previews the plan chosen on the pricing page, then makes the change and refreshes", async () => {
+    const calls: string[] = [];
+    function Upgrade() {
+      const change = usePlanChange("sub_1");
+      return (
+        <>
+          <PricingTable family="cloud" onSelect={(card) => void change.select({ plan: card.plan.code })} />
+          {change.preview ? (
+            <button type="button" onClick={() => void change.confirm()}>
+              {`${change.preview.direction} to ${change.preview.planName}`}
+            </button>
+          ) : null}
+          {change.result ? <span>{change.result.status}</span> : null}
+        </>
+      );
+    }
+    render(
+      <MeteroidProvider client={client(calls)}>
+        <Upgrade />
+      </MeteroidProvider>,
+    );
+    (await screen.findByRole("button", { name: "Upgrade" })).click();
+    (await screen.findByRole("button", { name: "upgrade to Pro" })).click();
+    await screen.findByText("completed");
+    await waitFor(() => expect(calls.filter((c) => c === "GET /api/client/v2/entitlements")).toHaveLength(2));
+    expect(calls.filter((c) => c.startsWith("POST"))).toEqual([
+      'POST /api/client/v2/subscriptions/sub_1/plan-change/preview {"plan":"pro"}',
+      'POST /api/client/v2/subscriptions/sub_1/plan-change {"plan":"pro"}',
+    ]);
   });
 
   it("reads a resource once the client exists", async () => {

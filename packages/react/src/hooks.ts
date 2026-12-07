@@ -6,11 +6,16 @@ import type {
   FeatureAccess,
   Meteroid,
   MeteroidState,
+  PlanChange,
+  PlanChangePreview,
+  PlanChangeResult,
   PricingPagesRetrieveOptions,
   Subscription,
+  UsageRetrieveOptions,
+  UsageReport,
 } from "@meteroid/browser";
-import { Customer, openCancelFlow, PricingPages, Subscriptions } from "@meteroid/browser";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Customer, openCancelFlow, PlanChanges, PricingPages, Subscriptions, Usage } from "@meteroid/browser";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMeteroid } from "./provider.js";
 
 const IDLE: MeteroidState = { status: "idle" };
@@ -94,4 +99,80 @@ export function useCancelFlow(appearance: EmbedAppearance = {}): (subscriptionId
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [meteroid, JSON.stringify(appearance)],
   );
+}
+
+/** A subscription's usage of each metric it bills, the current period unless `options` say otherwise. */
+export function useUsage(subscriptionId: string, options: UsageRetrieveOptions = {}): Resource<UsageReport> {
+  return useResource(
+    (m) => m.use(Usage).retrieve(subscriptionId, options),
+    `usage:${subscriptionId}:${JSON.stringify(options)}`,
+  );
+}
+
+export type PlanChangeState = {
+  /** The change previewed by `select`, and what it would bill and when. */
+  change?: PlanChange;
+  preview?: PlanChangePreview;
+  result?: PlanChangeResult;
+  error?: unknown;
+  status: "idle" | "previewing" | "previewed" | "confirming" | "done" | "error";
+  /** Previews moving to `change`, nothing written. */
+  select: (change: PlanChange) => Promise<PlanChangePreview | undefined>;
+  /** Makes the change previewed. A `checkout_required` result goes to its checkout unless `redirect` is false. */
+  confirm: () => Promise<PlanChangeResult | undefined>;
+  reset: () => void;
+};
+
+/** Previews then confirms a change of a subscription's plan; the entitlements refresh once it is made. */
+export function usePlanChange(subscriptionId: string | undefined, { redirect = true } = {}): PlanChangeState {
+  const meteroid = useMeteroid();
+  const [state, setState] = useState<Pick<PlanChangeState, "change" | "preview" | "result" | "error" | "status">>({
+    status: "idle",
+  });
+  const latest = useRef(0);
+  const run = useCallback(
+    async <T,>(busy: PlanChangeState["status"], call: () => Promise<T>, done: (value: T) => Partial<PlanChangeState>) => {
+      const ticket = ++latest.current;
+      setState((s) => ({ ...s, status: busy, error: undefined }));
+      try {
+        const value = await call();
+        if (ticket === latest.current) setState((s) => ({ ...s, ...done(value) }));
+        return value;
+      } catch (error) {
+        if (ticket === latest.current) setState((s) => ({ ...s, status: "error", error }));
+        return undefined;
+      }
+    },
+    [],
+  );
+  const select = useCallback(
+    (change: PlanChange) => {
+      if (!meteroid || !subscriptionId) return Promise.resolve(undefined);
+      return run(
+        "previewing",
+        () => meteroid.use(PlanChanges).preview(subscriptionId, change),
+        (preview) => ({ status: "previewed", change, preview }),
+      );
+    },
+    [meteroid, subscriptionId, run],
+  );
+  const change = state.change;
+  const confirm = useCallback(() => {
+    if (!meteroid || !subscriptionId || !change) return Promise.resolve(undefined);
+    return run(
+      "confirming",
+      async () => {
+        const result = await meteroid.use(PlanChanges).confirm(subscriptionId, change);
+        if (result.status === "checkout_required" && result.checkoutUrl && redirect) location.assign(result.checkoutUrl);
+        else if (result.status === "completed") await meteroid.refresh();
+        return result;
+      },
+      (result) => ({ status: "done", result }),
+    );
+  }, [meteroid, subscriptionId, change, redirect, run]);
+  const reset = useCallback(() => {
+    latest.current++;
+    setState({ status: "idle" });
+  }, []);
+  return { ...state, select, confirm, reset };
 }

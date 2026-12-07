@@ -1,7 +1,8 @@
 // The storefront example in a real browser against a real instance: METEROID_API_URL,
 // METEROID_SECRET_KEY, METEROID_PUBLISHABLE_KEY, METEROID_CUSTOMER (with a current subscription
 // to a plan of METEROID_FAMILY), METEROID_FAMILY, METEROID_FEATURE (one the customer has) and
-// METEROID_CUSTOMER_NAME, from the environment or the JSON file METEROID_E2E_ENV names.
+// METEROID_CUSTOMER_NAME, from the environment or the JSON file METEROID_E2E_ENV names. The plan
+// change it confirms is a downgrade, scheduled, and revoked with the secret key once checked.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -63,6 +64,7 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     assert.equal(await text("gate-missing"), "locked");
     await page.getByTestId("invoices").filter({ hasText: "invoices" }).waitFor();
     await page.locator("[data-testid=subscriptions] li").first().waitFor();
+    await page.getByTestId("usage").filter({ hasText: "metrics" }).waitFor();
     const current = page.getByRole("button", { name: "Current plan" });
     await current.waitFor();
     assert.equal(await current.isDisabled(), true);
@@ -71,6 +73,7 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     for (const path of ["/customer", "/entitlements", "/subscriptions", "/invoices", `/pricing-pages/${env.METEROID_FAMILY}`]) {
       assert.ok(paths.includes(`GET /api/client/v2${path}`), `${path} in ${paths}`);
     }
+    assert.ok(paths.some((p) => /^GET \/api\/client\/v2\/subscriptions\/[^/]+\/usage$/.test(p)), `usage in ${paths}`);
     for (const call of calls.filter((c) => c.method === "GET")) {
       assert.match(call.headers.authorization ?? "", /^Bearer (?!pk_)/, call.url);
       assert.equal(call.headers["user-agent"]?.includes("MeteroidClient"), false, "no SDK user agent");
@@ -78,6 +81,38 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     assert.ok(!calls.some((c) => c.headers.authorization?.includes(env.METEROID_SECRET_KEY)), "the secret key stays on the server");
     assert.deepEqual(problems, []);
     await page.close();
+  });
+
+  it("previews a downgrade chosen on the pricing page, then schedules it", async (t) => {
+    const { page, calls, problems } = await open("/");
+    const downgrade = page.getByRole("button", { name: "Downgrade" }).first();
+    await page.getByRole("button", { name: "Current plan" }).waitFor();
+    if ((await downgrade.count()) === 0) return t.skip("no plan to downgrade to on the pricing page");
+    await downgrade.click();
+    const preview = page.getByTestId("plan-change-preview");
+    await preview.waitFor();
+    assert.match(await preview.textContent(), /^downgrade to .+ on \d{4}-\d{2}-\d{2}$/);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    const result = page.getByTestId("plan-change-result");
+    await result.waitFor();
+    const scheduled = await result.getAttribute("data-scheduled");
+    const confirm = calls.find((c) => c.method === "POST" && c.url.endsWith("/plan-change"));
+    const subscription = new URL(confirm.url).pathname.split("/").at(-2);
+    try {
+      assert.equal(await result.textContent(), "scheduled");
+      assert.match(scheduled ?? "", /^sev_/);
+      assert.match(confirm.headers.authorization ?? "", /^Bearer (?!pk_)/);
+      assert.deepEqual(problems, []);
+    } finally {
+      if (scheduled) {
+        const revoked = await fetch(`${API}/api/v2/subscriptions/${subscription}/schedule/${scheduled}`, {
+          method: "DELETE",
+          headers: { authorization: `Bearer ${env.METEROID_SECRET_KEY}` },
+        });
+        assert.ok(revoked.ok, `revoking ${scheduled}: ${revoked.status} ${await revoked.text()}`);
+      }
+      await page.close();
+    }
   });
 
   it("shows the pricing page to anyone with the publishable key", async () => {

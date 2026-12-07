@@ -5,8 +5,10 @@ import { Entitlements } from "./api/entitlements.js";
 import { FeatureRequests } from "./api/featureRequests.js";
 import { Invoices } from "./api/invoices.js";
 import { PaymentMethods } from "./api/paymentMethods.js";
+import { PlanChanges } from "./api/planChanges.js";
 import { PricingPages } from "./api/pricingPages.js";
 import { Subscriptions } from "./api/subscriptions.js";
+import { Usage } from "./api/usage.js";
 import { Wallets } from "./api/wallets.js";
 import type { Security, SecurityScheme } from "./auth.js";
 import type { Middleware } from "./middleware.js";
@@ -75,10 +77,13 @@ export { Invoices } from "./api/invoices.js";
 export type { InvoicesListOptions } from "./api/invoices.js";
 export { PaymentMethods } from "./api/paymentMethods.js";
 export type { PaymentMethodsListOptions } from "./api/paymentMethods.js";
+export { PlanChanges } from "./api/planChanges.js";
 export { PricingPages } from "./api/pricingPages.js";
 export type { PricingPagesRetrieveOptions } from "./api/pricingPages.js";
 export { Subscriptions } from "./api/subscriptions.js";
 export type { SubscriptionsListOptions } from "./api/subscriptions.js";
+export { Usage } from "./api/usage.js";
+export type { UsageRetrieveOptions } from "./api/usage.js";
 export { Wallets } from "./api/wallets.js";
 
 export type MeteroidClientOptions = {
@@ -208,8 +213,10 @@ export class MeteroidClient {
   private _featureRequests?: FeatureRequests;
   private _invoices?: Invoices;
   private _paymentMethods?: PaymentMethods;
+  private _planChanges?: PlanChanges;
   private _pricingPages?: PricingPages;
   private _subscriptions?: Subscriptions;
+  private _usage?: Usage;
   private _wallets?: Wallets;
 
   /**
@@ -262,6 +269,12 @@ export class MeteroidClient {
     return this._paymentMethods;
   }
 
+  /** The plan changes API. */
+  public get planChanges(): PlanChanges {
+    this._planChanges ??= new PlanChanges(this.requestCtx);
+    return this._planChanges;
+  }
+
   /** The pricing pages API. */
   public get pricingPages(): PricingPages {
     this._pricingPages ??= new PricingPages(this.requestCtx);
@@ -272,6 +285,12 @@ export class MeteroidClient {
   public get subscriptions(): Subscriptions {
     this._subscriptions ??= new Subscriptions(this.requestCtx);
     return this._subscriptions;
+  }
+
+  /** The usage API. */
+  public get usage(): Usage {
+    this._usage ??= new Usage(this.requestCtx);
+    return this._usage;
   }
 
   /** The wallets API. */

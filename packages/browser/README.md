@@ -39,6 +39,12 @@ await mountEmbed(meteroid, "#billing", { view: "plan" });
   them all.
 - Without a signed-in customer, a publishable key reads the pricing pages:
   `createMeteroid({ publishableKey: "pk_…" }).use(PricingPages).retrieve("cloud")`.
+- A plan change is previewed, then confirmed:
+  `meteroid.use(PlanChanges).preview(subscriptionId, { plan: card.plan.code })`, then `.confirm(…)`
+  with the same body. An upgrade paid online answers `checkout_required` and a `checkoutUrl` to
+  send the customer to; a downgrade is `scheduled` for the period's end.
+- `meteroid.use(Usage).retrieve(subscriptionId)` reads the usage of each metric it bills, the
+  current period by default.
 - `apiUrl` and `portalUrl` default to the token's `api_url` and the origin of its `url`, for a
   self-hosted instance.
 

@@ -5,8 +5,10 @@ import {
   PricingTable,
   useCustomer,
   useEntitlements,
+  usePlanChange,
   useResource,
   useSubscriptions,
+  useUsage,
 } from "@meteroid/react";
 import { createRoot } from "react-dom/client";
 
@@ -43,10 +45,40 @@ function Account() {
       <Gate feature="no-such-feature" fallback={<p data-testid="gate-missing">locked</p>}>
         <p data-testid="gate-missing">unlocked</p>
       </Gate>
-      <div data-testid="pricing-customer">
-        <PricingTable family={ENV.family} />
-      </div>
+      {subscriptions.data?.[0] ? <Usage subscriptionId={subscriptions.data[0].id} /> : null}
+      <ChangePlan subscriptionId={subscriptions.data?.[0]?.id} />
     </section>
+  );
+}
+
+function Usage({ subscriptionId }: { subscriptionId: string }) {
+  const usage = useUsage(subscriptionId);
+  if (usage.error) return <p data-testid="usage">{String(usage.error)}</p>;
+  return <p data-testid="usage">{usage.data ? `${usage.data.metrics.length} metrics` : "loading"}</p>;
+}
+
+function ChangePlan({ subscriptionId }: { subscriptionId: string | undefined }) {
+  const change = usePlanChange(subscriptionId);
+  return (
+    <div data-testid="pricing-customer">
+      <PricingTable family={ENV.family} onSelect={(card) => void change.select({ plan: card.plan.code })} />
+      {change.preview ? (
+        <div data-testid="plan-change">
+          <p data-testid="plan-change-preview">
+            {change.preview.direction} to {change.preview.planName} on {change.preview.effectiveDate}
+          </p>
+          <button type="button" disabled={change.status === "confirming"} onClick={() => void change.confirm()}>
+            Confirm
+          </button>
+        </div>
+      ) : null}
+      {change.result ? (
+        <p data-testid="plan-change-result" data-scheduled={change.result.scheduledChange}>
+          {change.result.status}
+        </p>
+      ) : null}
+      {change.error ? <p data-testid="plan-change-error">{String(change.error)}</p> : null}
+    </div>
   );
 }
 

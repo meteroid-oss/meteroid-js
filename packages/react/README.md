@@ -7,7 +7,17 @@ npm install @meteroid/react @meteroid/browser
 ```
 
 ```tsx
-import { BillingEmbed, Gate, MeteroidProvider, PricingTable, UsageMeter } from "@meteroid/react";
+import { BillingEmbed, Gate, MeteroidProvider, PricingTable, UsageMeter, usePlanChange } from "@meteroid/react";
+
+function Plans({ subscriptionId }: { subscriptionId: string }) {
+  const change = usePlanChange(subscriptionId);
+  return (
+    <>
+      <PricingTable family="cloud" onSelect={(card) => change.select({ plan: card.plan.code })} />
+      {change.preview && <button onClick={change.confirm}>{change.preview.direction} to {change.preview.planName}</button>}
+    </>
+  );
+}
 
 <MeteroidProvider
   getToken={() => fetch("/billing-token", { method: "POST" }).then((r) => r.json())}
@@ -17,7 +27,7 @@ import { BillingEmbed, Gate, MeteroidProvider, PricingTable, UsageMeter } from "
     <SsoSettings />
   </Gate>
   <UsageMeter feature="api_calls" />
-  <PricingTable family="cloud" onSelect={(card, eligibility) => openCheckout(card.plan.code)} />
+  <Plans subscriptionId={subscription.id} />
   <BillingEmbed view="invoices" theme="dark" />
 </MeteroidProvider>
 ```
@@ -28,6 +38,11 @@ import { BillingEmbed, Gate, MeteroidProvider, PricingTable, UsageMeter } from "
   refreshes.
 - `useCustomer()`, `useSubscriptions()`, `usePricingPage(family)`, `useResource(load, key)`:
   `{ data, error, loading, reload }`.
+- `usePlanChange(subscriptionId)`: `select(change)` previews it (`preview`: direction, effective date,
+  proration), `confirm()` makes it, going to the checkout when the upgrade is paid online
+  (`{ redirect: false }` to handle `result.checkoutUrl` yourself); the entitlements refresh once a
+  change is in force.
+- `useUsage(subscriptionId)`: the usage of each metric the subscription bills, this period.
 - `useCancelFlow()` opens a subscription's cancel flow over the page and resolves with how it ended.
 - Without a signed-in customer, `<MeteroidProvider publishableKey="pk_…">` renders
   `<PricingTable>` for anyone.

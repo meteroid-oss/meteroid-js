@@ -15,7 +15,7 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 `blob()` or `text()` read it whole, `for await` and `body` stream its chunks. In Node.js,
 `await writeFile(path, response)` streams it to disk.
 
-[Cancellation flow](#cancellation-flow) · [Customer](#customer) · [Entitlements](#entitlements) · [Feature requests](#feature-requests) · [Invoices](#invoices) · [Payment methods](#payment-methods) · [Pricing pages](#pricing-pages) · [Subscriptions](#subscriptions) · [Wallets](#wallets)
+[Cancellation flow](#cancellation-flow) · [Customer](#customer) · [Entitlements](#entitlements) · [Feature requests](#feature-requests) · [Invoices](#invoices) · [Payment methods](#payment-methods) · [Plan changes](#plan-changes) · [Pricing pages](#pricing-pages) · [Subscriptions](#subscriptions) · [Usage](#usage) · [Wallets](#wallets)
 
 ## Cancellation flow
 
@@ -74,6 +74,15 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | --- | --- | --- |
 | `client.paymentMethods.list(options?: PaymentMethodsListOptions): PagePromise<PaymentMethodList, PaymentMethod>` | `GET /api/client/v2/payment-methods` | [`PaymentMethodList`](src/models/paymentMethodList.ts) pages of [`PaymentMethod`](src/models/paymentMethod.ts) |
 
+## Plan changes
+
+[`client.planChanges`](src/api/planChanges.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.planChanges.confirm(id: string, planChange: PlanChange): APIPromise<PlanChangeResult>` | `POST /api/client/v2/subscriptions/{id}/plan-change` | [`PlanChangeResult`](src/models/planChangeResult.ts) |
+| `client.planChanges.preview(id: string, planChange: PlanChange): APIPromise<PlanChangePreview>` | `POST /api/client/v2/subscriptions/{id}/plan-change/preview` | [`PlanChangePreview`](src/models/planChangePreview.ts) |
+
 ## Pricing pages
 
 [`client.pricingPages`](src/api/pricingPages.ts)
@@ -90,6 +99,14 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | --- | --- | --- |
 | `client.subscriptions.list(options?: SubscriptionsListOptions): PagePromise<SubscriptionList, Subscription>` | `GET /api/client/v2/subscriptions` | [`SubscriptionList`](src/models/subscriptionList.ts) pages of [`Subscription`](src/models/subscription.ts) |
 | `client.subscriptions.retrieve(id: string): APIPromise<Subscription>` | `GET /api/client/v2/subscriptions/{id}` | [`Subscription`](src/models/subscription.ts) |
+
+## Usage
+
+[`client.usage`](src/api/usage.ts)
+
+| Method | Request | Returns |
+| --- | --- | --- |
+| `client.usage.retrieve(id: string, options?: UsageRetrieveOptions): APIPromise<UsageReport>` | `GET /api/client/v2/subscriptions/{id}/usage` | [`UsageReport`](src/models/usageReport.ts) |
 
 ## Wallets
 

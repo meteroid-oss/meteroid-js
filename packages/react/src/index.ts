@@ -4,9 +4,12 @@ export {
   useCustomer,
   useEntitlement,
   useEntitlements,
+  usePlanChange,
   usePricingPage,
   useResource,
   useSubscriptions,
+  useUsage,
+  type PlanChangeState,
   type Resource,
 } from "./hooks.js";
 export {
