@@ -89,6 +89,7 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 
 | Method | Request | Returns |
 | --- | --- | --- |
+| `client.pricingPages.retrieveDefault(options?: PricingPagesRetrieveDefaultOptions): APIPromise<ClientPricingPage>` | `GET /api/client/v2/pricing-page` | [`ClientPricingPage`](src/models/clientPricingPage.ts) |
 | `client.pricingPages.retrieve(family: string, options?: PricingPagesRetrieveOptions): APIPromise<ClientPricingPage>` | `GET /api/client/v2/pricing-pages/{family}` | [`ClientPricingPage`](src/models/clientPricingPage.ts) |
 
 ## Subscriptions

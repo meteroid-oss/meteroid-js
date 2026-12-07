@@ -15,7 +15,7 @@ import { createRoot } from "react-dom/client";
 const ENV = {
   publishableKey: import.meta.env.METEROID_PUBLISHABLE_KEY as string,
   apiUrl: import.meta.env.METEROID_API_URL as string,
-  family: import.meta.env.METEROID_FAMILY as string,
+  family: (import.meta.env.METEROID_FAMILY as string) || undefined,
   feature: import.meta.env.METEROID_FEATURE as string,
 };
 

@@ -79,6 +79,7 @@ export { PaymentMethods } from "./api/paymentMethods.js";
 export type { PaymentMethodsListOptions } from "./api/paymentMethods.js";
 export { PlanChanges } from "./api/planChanges.js";
 export { PricingPages } from "./api/pricingPages.js";
+export type { PricingPagesRetrieveDefaultOptions } from "./api/pricingPages.js";
 export type { PricingPagesRetrieveOptions } from "./api/pricingPages.js";
 export { Subscriptions } from "./api/subscriptions.js";
 export type { SubscriptionsListOptions } from "./api/subscriptions.js";

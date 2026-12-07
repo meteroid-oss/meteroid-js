@@ -13,7 +13,7 @@ function Plans({ subscriptionId }: { subscriptionId: string }) {
   const change = usePlanChange(subscriptionId);
   return (
     <>
-      <PricingTable family="cloud" onSelect={(card) => change.select({ plan: card.plan.code })} />
+      <PricingTable onSelect={(card) => change.select({ plan: card.plan.code })} />
       {change.preview && <button onClick={change.confirm}>{change.preview.direction} to {change.preview.planName}</button>}
     </>
   );
@@ -36,7 +36,9 @@ function Plans({ subscriptionId }: { subscriptionId: string }) {
   `customerKey` (sign-out, another organization) starts a new client.
 - `useEntitlement(feature)`, `useEntitlements()`: answered from the snapshot, re-rendered as it
   refreshes.
-- `useCustomer()`, `useSubscriptions()`, `usePricingPage(family)`, `useResource(load, key)`:
+- `<PricingTable>` and `usePricingPage(family?)` read the customer's family, else the tenant's
+  default, when given none.
+- `useCustomer()`, `useSubscriptions()`, `usePricingPage(family?)`, `useResource(load, key)`:
   `{ data, error, loading, reload }`.
 - `usePlanChange(subscriptionId)`: `select(change)` previews it (`preview`: direction, effective date,
   proration), `confirm()` makes it, going to the checkout when the upgrade is paid online

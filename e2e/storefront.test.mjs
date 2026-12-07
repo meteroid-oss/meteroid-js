@@ -1,7 +1,7 @@
 // The storefront example in a real browser against a real instance: METEROID_API_URL,
 // METEROID_SECRET_KEY, METEROID_PUBLISHABLE_KEY, METEROID_CUSTOMER (with a current subscription
-// to a plan of METEROID_FAMILY), METEROID_FAMILY, METEROID_FEATURE (one the customer has) and
-// METEROID_CUSTOMER_NAME, from the environment or the JSON file METEROID_E2E_ENV names. A plan
+// to a self-serve plan), METEROID_FEATURE (one the customer has), and optionally METEROID_FAMILY
+// (the page read without one otherwise) and METEROID_CUSTOMER_NAME, from the environment or the JSON file METEROID_E2E_ENV names. A plan
 // change it confirms is a downgrade only, scheduled, and revoked with the secret key once checked.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -11,10 +11,11 @@ import { chromium } from "playwright";
 
 const file = process.env.METEROID_E2E_ENV;
 const env = { ...(file ? JSON.parse(readFileSync(file, "utf8")) : {}), ...process.env };
-const REQUIRED = ["METEROID_API_URL", "METEROID_SECRET_KEY", "METEROID_PUBLISHABLE_KEY", "METEROID_CUSTOMER", "METEROID_FAMILY", "METEROID_FEATURE"];
+const REQUIRED = ["METEROID_API_URL", "METEROID_SECRET_KEY", "METEROID_PUBLISHABLE_KEY", "METEROID_CUSTOMER", "METEROID_FEATURE"];
 const missing = REQUIRED.filter((name) => !env[name]);
 const APP = "http://localhost:5199";
 const API = env.METEROID_API_URL?.replace(/\/+$/, "");
+const PRICING = env.METEROID_FAMILY ? `/pricing-pages/${env.METEROID_FAMILY}` : "/pricing-page";
 
 describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : false }, () => {
   let server;
@@ -70,7 +71,7 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     assert.equal(await current.isDisabled(), true);
 
     const paths = calls.map((c) => `${c.method} ${new URL(c.url).pathname}`);
-    for (const path of ["/customer", "/entitlements", "/subscriptions", "/invoices", `/pricing-pages/${env.METEROID_FAMILY}`]) {
+    for (const path of ["/customer", "/entitlements", "/subscriptions", "/invoices", PRICING]) {
       assert.ok(paths.includes(`GET /api/client/v2${path}`), `${path} in ${paths}`);
     }
     assert.ok(paths.some((p) => /^GET \/api\/client\/v2\/subscriptions\/[^/]+\/usage$/.test(p)), `usage in ${paths}`);
@@ -125,7 +126,7 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     assert.equal(await page.getByRole("button", { name: "Current plan" }).count(), 0);
     assert.deepEqual(
       calls.map((c) => [new URL(c.url).pathname, c.headers.authorization?.startsWith("Bearer pk_")]),
-      [[`/api/client/v2/pricing-pages/${env.METEROID_FAMILY}`, true]],
+      [[`/api/client/v2${PRICING}`, true]],
     );
     assert.deepEqual(problems, []);
     await page.close();

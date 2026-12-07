@@ -53,6 +53,7 @@ const PAGE = {
 const ROUTES: Record<string, unknown> = {
   "/api/client/v2/entitlements": ENTITLEMENTS,
   "/api/client/v2/pricing-pages/cloud": PAGE,
+  "/api/client/v2/pricing-page": PAGE,
   "/api/client/v2/customer": { id: "cus_1", name: "Acme", type: "company", currency: "EUR" },
   "/api/client/v2/subscriptions/sub_1/plan-change/preview": {
     plan: { id: "plan_pro", code: "pro" },
@@ -132,7 +133,7 @@ describe("@meteroid/react", () => {
       const change = usePlanChange("sub_1");
       return (
         <>
-          <PricingTable family="cloud" onSelect={(card) => void change.select({ plan: card.plan.code })} />
+          <PricingTable onSelect={(card) => void change.select({ plan: card.plan.code })} />
           {change.preview ? (
             <button type="button" onClick={() => void change.confirm()}>
               {`${change.preview.direction} to ${change.preview.planName}`}
@@ -151,6 +152,7 @@ describe("@meteroid/react", () => {
     (await screen.findByRole("button", { name: "upgrade to Pro" })).click();
     await screen.findByText("completed");
     await waitFor(() => expect(calls.filter((c) => c === "GET /api/client/v2/entitlements")).toHaveLength(2));
+    expect(calls).toContain("GET /api/client/v2/pricing-page");
     expect(calls.filter((c) => c.startsWith("POST"))).toEqual([
       'POST /api/client/v2/subscriptions/sub_1/plan-change/preview {"plan":"pro"}',
       'POST /api/client/v2/subscriptions/sub_1/plan-change {"plan":"pro"}',

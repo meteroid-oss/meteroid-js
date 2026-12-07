@@ -84,8 +84,12 @@ export function useSubscriptions(): Resource<Subscription[]> {
   return useResource(async (m) => (await m.use(Subscriptions).list({ limit: 100 })).data, "subscriptions");
 }
 
-export function usePricingPage(family: string, options: PricingPagesRetrieveOptions = {}): Resource<ClientPricingPage> {
-  return useResource((m) => m.use(PricingPages).retrieve(family, options), `${family}:${JSON.stringify(options)}`);
+/** A family's pricing page; without one, the customer's family, else the tenant's default. */
+export function usePricingPage(family?: string, options: PricingPagesRetrieveOptions = {}): Resource<ClientPricingPage> {
+  return useResource(
+    (m) => (family ? m.use(PricingPages).retrieve(family, options) : m.use(PricingPages).retrieveDefault(options)),
+    `${family ?? ""}:${JSON.stringify(options)}`,
+  );
 }
 
 /** Opens a subscription's cancel flow over the page; the entitlements refresh once it ends. */

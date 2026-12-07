@@ -38,7 +38,9 @@ await mountEmbed(meteroid, "#billing", { view: "plan" });
   [api.md](api.md)); only the resources a page uses are bundled. `new MeteroidClient(...)` gives
   them all.
 - Without a signed-in customer, a publishable key reads the pricing pages:
-  `createMeteroid({ publishableKey: "pk_…" }).use(PricingPages).retrieve("cloud")`.
+  `createMeteroid({ publishableKey: "pk_…" }).use(PricingPages).retrieveDefault()`, the tenant's
+  default family (`retrieve(family)` for another; `default` names the one every tenant starts with).
+  With a customer token, `retrieveDefault()` reads the family of the customer's subscription.
 - A plan change is previewed, then confirmed:
   `meteroid.use(PlanChanges).preview(subscriptionId, { plan: card.plan.code })`, then `.confirm(…)`
   with the same body. An upgrade paid online answers `checkout_required` and a `checkoutUrl` to

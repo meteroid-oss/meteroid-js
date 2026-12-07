@@ -46,8 +46,8 @@ export function UsageMeter({ feature, children, className }: UsageMeterProps) {
 }
 
 export type PricingTableProps = {
-  /** Product family code. */
-  family: string;
+  /** Product family code or id; the customer's family, else the tenant's default, when left out. */
+  family?: string;
   options?: PricingPagesRetrieveOptions;
   /** Renders a card yourself; `eligibility` is set with a customer token. */
   renderCard?: (card: PricingCard, eligibility: CardEligibility | undefined) => ReactNode;
@@ -64,7 +64,7 @@ export function PricingTable({ family, options, renderCard, onSelect, className 
   if (!page.data) return null;
   const eligibility = page.data.customer?.eligibility ?? {};
   return (
-    <div className={className} data-meteroid-pricing={family}>
+    <div className={className} data-meteroid-pricing={page.data.family.code}>
       {page.data.cards.map((card) => {
         const place = eligibility[card.plan.code];
         if (renderCard) return <div key={card.plan.code}>{renderCard(card, place)}</div>;

@@ -1,5 +1,5 @@
 # The storefront example in Chromium against a Meteroid instance (staging), with a customer
-# holding a current subscription to a plan of METEROID_FAMILY and the feature METEROID_FEATURE.
+# holding a current subscription to a self-serve plan (of METEROID_FAMILY when set) and the feature METEROID_FEATURE.
 # Skipped until the METEROID_E2E_SECRET_KEY secret is set.
 name: E2E
 
