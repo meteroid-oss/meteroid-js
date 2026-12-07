@@ -34,9 +34,11 @@ export interface InvoicesListOptions {
   paymentStatus?: PaymentStatus[] | undefined;
 }
 
-/** The invoices operations, reached through the client's `invoices`. */
+/**
+ * The invoices operations, reached through the client's `invoices`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class Invoices {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**

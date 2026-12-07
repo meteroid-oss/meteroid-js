@@ -47,9 +47,11 @@ export interface EntitlementsCheckByQueryOptions {
   attributes?: { [key: string]: string } | undefined;
 }
 
-/** The entitlements operations, reached through the client's `entitlements`. */
+/**
+ * The entitlements operations, reached through the client's `entitlements`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class Entitlements {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**

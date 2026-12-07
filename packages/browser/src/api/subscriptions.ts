@@ -30,9 +30,11 @@ export interface SubscriptionsListOptions {
   status?: SubscriptionStatus[] | undefined;
 }
 
-/** The subscriptions operations, reached through the client's `subscriptions`. */
+/**
+ * The subscriptions operations, reached through the client's `subscriptions`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class Subscriptions {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**

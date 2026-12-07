@@ -19,9 +19,11 @@ export interface PricingPagesRetrieveOptions {
   option?: string | undefined;
 }
 
-/** The pricing pages operations, reached through the client's `pricingPages`. */
+/**
+ * The pricing pages operations, reached through the client's `pricingPages`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class PricingPages {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**

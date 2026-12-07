@@ -16,7 +16,7 @@ Your backend mints a customer token with its secret key
 Never ship a secret key to a browser.
 
 ```ts
-import { createMeteroid, mountEmbed } from "@meteroid/browser";
+import { createMeteroid, Invoices, mountEmbed } from "@meteroid/browser";
 
 const meteroid = createMeteroid({
   // Your route answering Meteroid's mint response as is: token, expires_at, url, api_url.
@@ -26,7 +26,7 @@ const meteroid = createMeteroid({
 await meteroid.refresh();
 if (meteroid.check("sso").allowed) showSsoSettings();
 
-const invoices = await meteroid.api.invoices.list();
+const invoices = await meteroid.use(Invoices).list();
 await mountEmbed(meteroid, "#billing", { view: "plan" });
 ```
 
@@ -34,9 +34,11 @@ await mountEmbed(meteroid, "#billing", { view: "plan" });
   the API refuses it (`401`).
 - The entitlements load on start and on window focus; `subscribe` / `getSnapshot` make a store for
   any framework, and `check(feature)` answers from it without a request.
-- `meteroid.api` is the whole client API v2, typed: every method is listed in [api.md](api.md).
+- `meteroid.use(Resource)` reaches any resource of the client API v2, typed (every method is in
+  [api.md](api.md)); only the resources a page uses are bundled. `new MeteroidClient(...)` gives
+  them all.
 - Without a signed-in customer, a publishable key reads the pricing pages:
-  `createMeteroid({ publishableKey: "pk_…" }).api.pricingPages.retrieve("cloud")`.
+  `createMeteroid({ publishableKey: "pk_…" }).use(PricingPages).retrieve("cloud")`.
 - `apiUrl` and `portalUrl` default to the token's `api_url` and the origin of its `url`, for a
   self-hosted instance.
 

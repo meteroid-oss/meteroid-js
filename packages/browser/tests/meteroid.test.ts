@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createMeteroid, embedUrl, TokenSource } from "../src/index.js";
+import { createMeteroid, embedUrl, PricingPages, TokenSource } from "../src/index.js";
 
 const SNAPSHOT = {
   attributes_ignored: [],
@@ -107,7 +107,7 @@ test("features are answered from the snapshot, and listeners told of each change
 test("a publishable key reads anonymously, without a token", async () => {
   const { calls, fetch } = server([{ status: 200, body: { family: { id: "pf_1", code: "cloud" }, name: "Cloud", currency: "EUR", options: [], currencies: [], cards: [] } }]);
   const meteroid = createMeteroid({ fetch, publishableKey: "pk_test" });
-  const page = await meteroid.api.pricingPages.retrieve("cloud");
+  const page = await meteroid.use(PricingPages).retrieve("cloud");
   assert.equal(page.name, "Cloud");
   assert.deepEqual(calls, [{ url: "https://api.meteroid.com/api/client/v2/pricing-pages/cloud", authorization: "Bearer pk_test" }]);
   assert.throws(() => createMeteroid({}));

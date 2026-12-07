@@ -1,5 +1,8 @@
-import { MeteroidClient } from "./index.js";
-import type { CustomerEntitlement, EntitlementSnapshot } from "./models/index.js";
+import { Entitlements } from "./api/entitlements.js";
+import { createMeteroidClientContext } from "./index.js";
+import type { CustomerEntitlement } from "./models/customerEntitlement.js";
+import type { EntitlementSnapshot } from "./models/entitlementSnapshot.js";
+import type { MeteroidClientRequestContext } from "./request.js";
 
 const DEFAULT_API_URL = "https://api.meteroid.com";
 const REFRESH_BEFORE_MS = 60_000;
@@ -110,14 +113,15 @@ function normalize(answer: string | TokenResponse): Held {
 
 /** The client API for one customer (or anonymous with a publishable key), and its entitlements. */
 export class Meteroid {
-  /** Every operation of the client API v2, typed. */
-  readonly api: MeteroidClient;
+  /** The request context a resource of the client API takes: see `use`. */
+  readonly context: MeteroidClientRequestContext;
   readonly tokens: TokenSource | undefined;
   #state: MeteroidState = { status: "idle" };
   #listeners = new Set<() => void>();
   #loading: Promise<void> | undefined;
   #lastFocus = 0;
   #detach: (() => void) | undefined;
+  #resources = new Map<Function, unknown>();
 
   constructor(private readonly options: MeteroidOptions) {
     const { getToken, publishableKey } = options;
@@ -126,7 +130,7 @@ export class Meteroid {
     }
     this.tokens = getToken ? new TokenSource(getToken) : undefined;
     const tokens = this.tokens;
-    this.api = new MeteroidClient({
+    this.context = createMeteroidClientContext({
       baseURL: options.apiUrl ?? DEFAULT_API_URL,
       fetch: this.#fetch(options.fetch),
       maxRetries: options.maxRetries,
@@ -143,6 +147,19 @@ export class Meteroid {
       void this.refresh().catch(() => undefined);
       this.#attachFocus();
     }
+  }
+
+  /**
+   * A resource of the client API, for this customer: `meteroid.use(Invoices).list()`. Only the
+   * resources a page uses are bundled.
+   */
+  use<T>(Resource: new (context: MeteroidClientRequestContext) => T): T {
+    let resource = this.#resources.get(Resource) as T | undefined;
+    if (resource === undefined) {
+      resource = new Resource(this.context);
+      this.#resources.set(Resource, resource);
+    }
+    return resource;
   }
 
   /** The REST API's URL the client calls, once a token named one. */
@@ -175,7 +192,7 @@ export class Meteroid {
     this.#loading ??= (async () => {
       this.#set({ ...this.#state, status: this.#state.entitlements ? "ready" : "loading" });
       try {
-        const entitlements = await this.api.entitlements.snapshot();
+        const entitlements = await this.use(Entitlements).snapshot();
         this.#set({ status: "ready", entitlements });
       } catch (error) {
         this.#set({ ...this.#state, status: "error", error });

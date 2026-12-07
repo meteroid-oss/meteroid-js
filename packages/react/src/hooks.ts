@@ -9,7 +9,7 @@ import type {
   PricingPagesRetrieveOptions,
   Subscription,
 } from "@meteroid/browser";
-import { openCancelFlow } from "@meteroid/browser";
+import { Customer, openCancelFlow, PricingPages, Subscriptions } from "@meteroid/browser";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useMeteroid } from "./provider.js";
 
@@ -71,16 +71,16 @@ export function useResource<T>(load: (meteroid: Meteroid) => Promise<T>, key: st
 }
 
 export function useCustomer(): Resource<ClientCustomer> {
-  return useResource((m) => m.api.customer.retrieve(), "customer");
+  return useResource((m) => m.use(Customer).retrieve(), "customer");
 }
 
 /** The customer's current subscriptions (first page, up to 100). */
 export function useSubscriptions(): Resource<Subscription[]> {
-  return useResource(async (m) => (await m.api.subscriptions.list({ limit: 100 })).data, "subscriptions");
+  return useResource(async (m) => (await m.use(Subscriptions).list({ limit: 100 })).data, "subscriptions");
 }
 
 export function usePricingPage(family: string, options: PricingPagesRetrieveOptions = {}): Resource<ClientPricingPage> {
-  return useResource((m) => m.api.pricingPages.retrieve(family, options), `${family}:${JSON.stringify(options)}`);
+  return useResource((m) => m.use(PricingPages).retrieve(family, options), `${family}:${JSON.stringify(options)}`);
 }
 
 /** Opens a subscription's cancel flow over the page; the entitlements refresh once it ends. */

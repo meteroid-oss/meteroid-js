@@ -27,9 +27,11 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The cancellation flow operations, reached through the client's `cancellationFlow`. */
+/**
+ * The cancellation flow operations, reached through the client's `cancellationFlow`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class CancellationFlow {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**

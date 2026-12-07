@@ -51,7 +51,11 @@ export type { Middleware } from "./middleware.js";
 export type { TokenRequest } from "./auth.js";
 export { parseJson, stringifyJson } from "./json.js";
 export { expandableId } from "./unions.js";
-export { LIB_VERSION, type RequestOptions } from "./request.js";
+export {
+  LIB_VERSION,
+  type RequestOptions,
+  type MeteroidClientRequestContext,
+} from "./request.js";
 export { APIPromise } from "./apiPromise.js";
 export { Page, PagePromise } from "./pagination.js";
 export { BinaryResponse, EventStream, Stream } from "./streaming.js";
@@ -129,6 +133,48 @@ const AUTH: { schemes: Record<string, SecurityScheme>; security: Security } = {
   },
   security: [["customer_token"]],
 }; /**
+ * The request context a resource takes, from the client's options: `new Resource(context)` reaches
+ * one API without bundling the others. Reads the API key from `METEROID_CLIENT_API_KEY` and the
+ * base URL from `METEROID_CLIENT_BASE_URL` unless `options` sets them.
+ */
+export function createMeteroidClientContext(
+  options: MeteroidClientOptions = {}
+): MeteroidClientRequestContext {
+  const token = options.apiKey ?? readEnv("METEROID_CLIENT_API_KEY");
+  const baseUrl =
+    options.baseURL ?? readEnv("METEROID_CLIENT_BASE_URL") ?? DEFAULT_BASE_URL;
+  const headers = Object.keys(options.defaultHeaders ?? {}).map((name) =>
+    name.toLowerCase()
+  );
+  if (
+    token === undefined &&
+    options.tokenProvider === undefined &&
+    !headers.includes("authorization")
+  ) {
+    throw new MeteroidClientError(
+      "Missing API key: pass the `apiKey` option or set the `METEROID_CLIENT_API_KEY` environment variable."
+    );
+  }
+  const ctx: MeteroidClientRequestContext = {
+    auth: AUTH,
+    token,
+    tokenProvider: options.tokenProvider,
+
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
+    parseError: ProblemSerializer.parse,
+    debug: options.debug,
+    fetch: options.fetch,
+    middleware: options.middleware,
+    retryScheduleInMs: options.retryScheduleInMs,
+    maxRetries: options.maxRetries,
+    defaultHeaders: options.defaultHeaders,
+    defaultQuery: options.defaultQuery,
+  };
+  return ctx;
+}
+
+/**
  * Meteroid client API, for browsers.
  *
  * @example
@@ -172,37 +218,7 @@ export class MeteroidClient {
    */
   public constructor(options: MeteroidClientOptions = {}) {
     this.#options = options;
-    const token = options.apiKey ?? readEnv("METEROID_CLIENT_API_KEY");
-    const baseUrl =
-      options.baseURL ?? readEnv("METEROID_CLIENT_BASE_URL") ?? DEFAULT_BASE_URL;
-    const headers = Object.keys(options.defaultHeaders ?? {}).map((name) =>
-      name.toLowerCase()
-    );
-    if (
-      token === undefined &&
-      options.tokenProvider === undefined &&
-      !headers.includes("authorization")
-    ) {
-      throw new MeteroidClientError(
-        "Missing API key: pass the `apiKey` option or set the `METEROID_CLIENT_API_KEY` environment variable."
-      );
-    }
-    this.requestCtx = {
-      auth: AUTH,
-      token,
-      tokenProvider: options.tokenProvider,
-
-      baseUrl: baseUrl.replace(/\/+$/, ""),
-      timeout: options.timeout ?? DEFAULT_TIMEOUT_MS,
-      parseError: ProblemSerializer.parse,
-      debug: options.debug,
-      fetch: options.fetch,
-      middleware: options.middleware,
-      retryScheduleInMs: options.retryScheduleInMs,
-      maxRetries: options.maxRetries,
-      defaultHeaders: options.defaultHeaders,
-      defaultQuery: options.defaultQuery,
-    };
+    this.requestCtx = createMeteroidClientContext(options);
   }
 
   /** A client with the options of this one, `options` overriding them. */

@@ -19,9 +19,11 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The feature requests operations, reached through the client's `featureRequests`. */
+/**
+ * The feature requests operations, reached through the client's `featureRequests`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class FeatureRequests {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**

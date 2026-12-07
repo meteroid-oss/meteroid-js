@@ -8,9 +8,11 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The wallets operations, reached through the client's `wallets`. */
+/**
+ * The wallets operations, reached through the client's `wallets`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class Wallets {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**

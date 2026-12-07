@@ -11,9 +11,11 @@ import {
   type RequestOptions,
 } from "../request.js";
 
-/** The customer operations, reached through the client's `customer`. */
+/**
+ * The customer operations, reached through the client's `customer`, or on their own
+ * from `createMeteroidClientContext(options)`, which bundles no other API.
+ */
 export class Customer {
-  /** @internal */
   public constructor(private readonly requestCtx: MeteroidClientRequestContext) {}
 
   /**
