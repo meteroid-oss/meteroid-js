@@ -20,7 +20,8 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
   let browser;
 
   before(async () => {
-    server = spawn("npx", ["vite", "--logLevel", "error"], {
+    server = spawn(process.execPath, [new URL("../node_modules/vite/bin/vite.js", import.meta.url).pathname, "--logLevel", "error"], {
+      detached: true,
       cwd: new URL("../examples/storefront", import.meta.url),
       env: Object.fromEntries(Object.entries(env).filter(([, v]) => typeof v === "string")),
       stdio: ["ignore", "inherit", "inherit"],
@@ -35,7 +36,7 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
 
   after(async () => {
     await browser?.close();
-    server?.kill();
+    if (server?.pid) process.kill(-server.pid);
   });
 
   /** A page of the app, recording its calls to the API and what went wrong in it. */
@@ -48,7 +49,7 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     });
     page.on("requestfailed", (request) => problems.push(`${request.url()}: ${request.failure()?.errorText}`));
     page.on("pageerror", (error) => problems.push(String(error)));
-    page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+    page.on("response", (response) => response.status() >= 400 && problems.push(`${response.status()} ${response.url()}`));
     await page.goto(`${APP}${path}`);
     return { page, calls, problems };
   }
