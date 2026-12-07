@@ -1,0 +1,43 @@
+{
+  "name": "@meteroid/react",
+  "version": "0.1.0",
+  "description": "React bindings for Meteroid's client API: entitlement gates, usage meters, pricing tables and billing embeds",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/meteroid-oss/meteroid-js.git", "directory": "packages/react" },
+  "homepage": "https://meteroid.com",
+  "author": "Meteroid <hey@meteroid.com>",
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/esm/index.d.ts", "default": "./dist/esm/index.js" },
+      "require": { "types": "./dist/cjs/index.d.ts", "default": "./dist/cjs/index.js" }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "src"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "npm run clean && tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --module commonjs --moduleResolution node10 --outDir dist/cjs && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }))\"",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run"
+  },
+  "publishConfig": { "access": "public" },
+  "peerDependencies": {
+    "@meteroid/browser": "^0.1.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@meteroid/browser": "^0.1.0",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "^19.0.0",
+    "jsdom": "^25.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.1.0"
+  }
+}

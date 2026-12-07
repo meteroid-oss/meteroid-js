@@ -1,0 +1,9 @@
+{
+  "name": "meteroid-js",
+  "private": true,
+  "workspaces": ["packages/browser", "packages/react"],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom"],
+    "jsx": "react-jsx",
+    "declaration": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "paths": { "@meteroid/browser": ["../browser/src/index.ts"] }
+  },
+  "include": ["src", "tests"]
+}
