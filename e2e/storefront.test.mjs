@@ -1,8 +1,8 @@
 // The storefront example in a real browser against a real instance: METEROID_API_URL,
 // METEROID_SECRET_KEY, METEROID_PUBLISHABLE_KEY, METEROID_CUSTOMER (with a current subscription
 // to a plan of METEROID_FAMILY), METEROID_FAMILY, METEROID_FEATURE (one the customer has) and
-// METEROID_CUSTOMER_NAME, from the environment or the JSON file METEROID_E2E_ENV names. The plan
-// change it confirms is a downgrade, scheduled, and revoked with the secret key once checked.
+// METEROID_CUSTOMER_NAME, from the environment or the JSON file METEROID_E2E_ENV names. A plan
+// change it confirms is a downgrade only, scheduled, and revoked with the secret key once checked.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -83,15 +83,19 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     await page.close();
   });
 
-  it("previews a downgrade chosen on the pricing page, then schedules it", async (t) => {
+  it("previews the change to another plan of the pricing page, and schedules a downgrade", async (t) => {
     const { page, calls, problems } = await open("/");
-    const downgrade = page.getByRole("button", { name: "Downgrade" }).first();
     await page.getByRole("button", { name: "Current plan" }).waitFor();
-    if ((await downgrade.count()) === 0) return t.skip("no plan to downgrade to on the pricing page");
-    await downgrade.click();
+    const other = page.getByRole("button", { name: /^(Upgrade|Downgrade)$/ }).first();
+    if ((await other.count()) === 0) return t.skip("no other plan on the pricing page");
+    await other.click();
     const preview = page.getByTestId("plan-change-preview");
     await preview.waitFor();
-    assert.match(await preview.textContent(), /^downgrade to .+ on \d{4}-\d{2}-\d{2}$/);
+    const text = await preview.textContent();
+    assert.match(text, /^(upgrade|downgrade|lateral) to .+ on \d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(problems, []);
+    // An upgrade would charge the customer or send them to a checkout: only a downgrade is confirmed.
+    if (!text.startsWith("downgrade")) return t.skip(`not confirmed: ${text}`);
     await page.getByRole("button", { name: "Confirm" }).click();
     const result = page.getByTestId("plan-change-result");
     await result.waitFor();
