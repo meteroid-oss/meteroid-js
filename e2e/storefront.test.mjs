@@ -1,0 +1,93 @@
+// The storefront example in a real browser against a real instance: METEROID_API_URL,
+// METEROID_SECRET_KEY, METEROID_PUBLISHABLE_KEY, METEROID_CUSTOMER (with a current subscription
+// to a plan of METEROID_FAMILY), METEROID_FAMILY, METEROID_FEATURE (one the customer has) and
+// METEROID_CUSTOMER_NAME, from the environment or the JSON file METEROID_E2E_ENV names.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { after, before, describe, it } from "node:test";
+import { chromium } from "playwright";
+
+const file = process.env.METEROID_E2E_ENV;
+const env = { ...(file ? JSON.parse(readFileSync(file, "utf8")) : {}), ...process.env };
+const REQUIRED = ["METEROID_API_URL", "METEROID_SECRET_KEY", "METEROID_PUBLISHABLE_KEY", "METEROID_CUSTOMER", "METEROID_FAMILY", "METEROID_FEATURE"];
+const missing = REQUIRED.filter((name) => !env[name]);
+const APP = "http://localhost:5199";
+const API = env.METEROID_API_URL?.replace(/\/+$/, "");
+
+describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : false }, () => {
+  let server;
+  let browser;
+
+  before(async () => {
+    server = spawn("npx", ["vite", "--logLevel", "error"], {
+      cwd: new URL("../examples/storefront", import.meta.url),
+      env: Object.fromEntries(Object.entries(env).filter(([, v]) => typeof v === "string")),
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    for (let i = 0; i < 120; i++) {
+      if (await fetch(APP).then((r) => r.ok, () => false)) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    const executablePath = process.env.CHROMIUM_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
+    browser = await chromium.launch(executablePath ? { executablePath } : {});
+  });
+
+  after(async () => {
+    await browser?.close();
+    server?.kill();
+  });
+
+  /** A page of the app, recording its calls to the API and what went wrong in it. */
+  async function open(path) {
+    const page = await browser.newPage();
+    const calls = [];
+    const problems = [];
+    page.on("request", (request) => {
+      if (request.url().startsWith(API)) calls.push({ method: request.method(), url: request.url(), headers: request.headers() });
+    });
+    page.on("requestfailed", (request) => problems.push(`${request.url()}: ${request.failure()?.errorText}`));
+    page.on("pageerror", (error) => problems.push(String(error)));
+    page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+    await page.goto(`${APP}${path}`);
+    return { page, calls, problems };
+  }
+
+  it("shows the signed-in customer's account, gated and priced for them", async () => {
+    const { page, calls, problems } = await open("/");
+    const text = (id) => page.getByTestId(id).textContent();
+    await page.getByTestId("customer").filter({ hasNotText: "loading" }).waitFor();
+    if (env.METEROID_CUSTOMER_NAME) assert.equal(await text("customer"), env.METEROID_CUSTOMER_NAME);
+    await page.getByTestId("gate").filter({ hasText: "unlocked" }).waitFor();
+    assert.equal(await text("gate-missing"), "locked");
+    await page.getByTestId("invoices").filter({ hasText: "invoices" }).waitFor();
+    await page.locator("[data-testid=subscriptions] li").first().waitFor();
+    const current = page.getByRole("button", { name: "Current plan" });
+    await current.waitFor();
+    assert.equal(await current.isDisabled(), true);
+
+    const paths = calls.map((c) => `${c.method} ${new URL(c.url).pathname}`);
+    for (const path of ["/customer", "/entitlements", "/subscriptions", "/invoices", `/pricing-pages/${env.METEROID_FAMILY}`]) {
+      assert.ok(paths.includes(`GET /api/client/v2${path}`), `${path} in ${paths}`);
+    }
+    for (const call of calls.filter((c) => c.method === "GET")) {
+      assert.match(call.headers.authorization ?? "", /^Bearer (?!pk_)/, call.url);
+      assert.equal(call.headers["user-agent"]?.includes("MeteroidClient"), false, "no SDK user agent");
+    }
+    assert.ok(!calls.some((c) => c.headers.authorization?.includes(env.METEROID_SECRET_KEY)), "the secret key stays on the server");
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+
+  it("shows the pricing page to anyone with the publishable key", async () => {
+    const { page, calls, problems } = await open("/?anonymous");
+    await page.locator("[data-testid=pricing-anonymous] [data-meteroid-card]").first().waitFor();
+    assert.equal(await page.getByRole("button", { name: "Current plan" }).count(), 0);
+    assert.deepEqual(
+      calls.map((c) => [new URL(c.url).pathname, c.headers.authorization?.startsWith("Bearer pk_")]),
+      [[`/api/client/v2/pricing-pages/${env.METEROID_FAMILY}`, true]],
+    );
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+});

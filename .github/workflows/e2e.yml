@@ -1,0 +1,43 @@
+# The storefront example in Chromium against a Meteroid instance (staging), with a customer
+# holding a current subscription to a plan of METEROID_FAMILY and the feature METEROID_FEATURE.
+# Skipped until the METEROID_E2E_SECRET_KEY secret is set.
+name: E2E
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storefront:
+    runs-on: ubuntu-24.04
+    env:
+      METEROID_API_URL: ${{ vars.METEROID_E2E_API_URL }}
+      METEROID_SECRET_KEY: ${{ secrets.METEROID_E2E_SECRET_KEY }}
+      METEROID_PUBLISHABLE_KEY: ${{ vars.METEROID_E2E_PUBLISHABLE_KEY }}
+      METEROID_CUSTOMER: ${{ vars.METEROID_E2E_CUSTOMER }}
+      METEROID_CUSTOMER_NAME: ${{ vars.METEROID_E2E_CUSTOMER_NAME }}
+      METEROID_FAMILY: ${{ vars.METEROID_E2E_FAMILY }}
+      METEROID_FEATURE: ${{ vars.METEROID_E2E_FEATURE }}
+    steps:
+      - uses: actions/checkout@v5
+        if: env.METEROID_SECRET_KEY != ''
+      - uses: actions/setup-node@v5
+        if: env.METEROID_SECRET_KEY != ''
+        with:
+          node-version: lts/*
+      - if: env.METEROID_SECRET_KEY != ''
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run e2e
