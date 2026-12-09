@@ -1,9 +1,13 @@
 {
   "name": "@meteroid/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React bindings for Meteroid's client API: entitlement gates, usage meters, pricing tables and billing embeds",
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/meteroid-oss/meteroid-js.git", "directory": "packages/react" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meteroid-oss/meteroid-js.git",
+    "directory": "packages/react"
+  },
   "homepage": "https://meteroid.com",
   "author": "Meteroid <hey@meteroid.com>",
   "type": "module",
@@ -12,12 +16,21 @@
   "types": "./dist/cjs/index.d.ts",
   "exports": {
     ".": {
-      "import": { "types": "./dist/esm/index.d.ts", "default": "./dist/esm/index.js" },
-      "require": { "types": "./dist/cjs/index.d.ts", "default": "./dist/cjs/index.js" }
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "src"],
+  "files": [
+    "dist",
+    "src"
+  ],
   "sideEffects": false,
   "scripts": {
     "build": "npm run clean && tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --module commonjs --moduleResolution node10 --outDir dist/cjs && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }))\"",
@@ -25,7 +38,9 @@
     "prepublishOnly": "npm run build",
     "test": "vitest run"
   },
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public"
+  },
   "peerDependencies": {
     "@meteroid/browser": "^0.1.0",
     "react": ">=18"
