@@ -1,0 +1,22 @@
+name: Bundle size
+
+on:
+  pull_request:
+    paths: ["packages/**", "scripts/size.mjs", "package.json"]
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build --workspace @meteroid/browser
+      - run: npm run size
