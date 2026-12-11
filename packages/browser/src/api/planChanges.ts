@@ -26,6 +26,8 @@ export class PlanChanges {
   /**
    * Change the plan
    *
+   * Plan feature.
+   *
    * Moves the subscription to another self-serve plan of the pricing page, or another option of
    * the plan held, as the preview reads it. An upgrade the customer pays online answers
    * `checkout_required` with the hosted `checkout_url`, the change made once paid; another
@@ -53,6 +55,8 @@ export class PlanChanges {
 
   /**
    * Preview a plan change
+   *
+   * Plan feature.
    *
    * What moving to another self-serve plan of the pricing page (or another option of the plan
    * held) would bill and when, nothing written: an upgrade applies at once, prorated; any other

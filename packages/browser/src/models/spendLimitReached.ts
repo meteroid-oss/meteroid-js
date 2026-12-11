@@ -1,7 +1,7 @@
 // this file is @generated
 import { extraProperties } from "../json.js";
 import { decodeInteger, decodeObject, decodeString } from "../decode.js";
-/** A spend limit whose usage charges reached its amount (Enterprise edition). */
+/** A spend limit whose usage charges reached its amount. */
 export interface SpendLimitReached {
   action: string;
   /** In minor units of `currency`. */

@@ -29,6 +29,8 @@ export class FeatureRequests {
   /**
    * List feature requests
    *
+   * Plan feature.
+   *
    * The customer's requests, newest first, with the merchant's reply once answered.
    */
   public list(requestOptions?: RequestOptions): APIPromise<ClientFeatureRequestList> {
@@ -43,6 +45,8 @@ export class FeatureRequests {
 
   /**
    * Request features
+   *
+   * Plan feature.
    *
    * Asks the merchant for features, a plan or add-ons, from inside its app. Requires the `manage`
    * scope.
