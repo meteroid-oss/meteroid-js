@@ -33,6 +33,7 @@
   ],
   "sideEffects": false,
   "scripts": {
+    "prebuild": "npm run build --workspace @meteroid/browser",
     "build": "npm run clean && tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --module commonjs --moduleResolution node10 --outDir dist/cjs && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }))\"",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "prepublishOnly": "npm run build",
