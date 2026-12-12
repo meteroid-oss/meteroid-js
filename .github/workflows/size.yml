@@ -1,8 +1,8 @@
 name: Bundle size
 
 on:
+  # Every pull request: its check is required on main.
   pull_request:
-    paths: ["packages/**", "scripts/size.mjs", "package.json"]
   push:
     branches: ["main"]
 
