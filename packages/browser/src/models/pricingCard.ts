@@ -10,6 +10,7 @@ import {
 } from "../decode.js";
 import { type AfterTrial, AfterTrialSerializer } from "./afterTrial.js";
 import { type CardPrice, CardPriceSerializer } from "./cardPrice.js";
+import { type CustomCardPrice, CustomCardPriceSerializer } from "./customCardPrice.js";
 import { type PlanRef, PlanRefSerializer } from "./planRef.js";
 /** A plan of the ladder as its card reads. */
 export interface PricingCard {
@@ -31,6 +32,11 @@ export interface PricingCard {
    * while the product family has no sign-up URL.
    */
   ctaUrl?: string | undefined;
+  /**
+   * The price as the operator wrote it, to show in place of `price` (and of "Custom pricing"
+   * when the price is hidden).
+   */
+  customPrice?: CustomCardPrice | undefined;
   /** Its price is 0 with no other item: nothing to pay. */
   free: boolean;
   /** The price is not shown: `price` is none and the card reads "Custom pricing". */
@@ -69,6 +75,7 @@ export const PricingCardSerializer = {
         "contact_url",
         "cta_label",
         "cta_url",
+        "custom_price",
         "free",
         "hide_price",
         "highlights",
@@ -101,6 +108,13 @@ export const PricingCardSerializer = {
       ctaUrl:
         json["cta_url"] != null
           ? decodeString(json["cta_url"], path, "cta_url")
+          : undefined,
+      customPrice:
+        json["custom_price"] != null
+          ? CustomCardPriceSerializer.parse(
+              json["custom_price"],
+              decodePath(path, "custom_price")
+            )
           : undefined,
       free: decodeBoolean(json["free"], path, "free"),
       hidePrice: decodeBoolean(json["hide_price"], path, "hide_price"),
@@ -150,6 +164,7 @@ export const PricingCardSerializer = {
         "contactUrl",
         "ctaLabel",
         "ctaUrl",
+        "customPrice",
         "free",
         "hidePrice",
         "highlights",
@@ -171,6 +186,10 @@ export const PricingCardSerializer = {
       contact_url: value.contactUrl,
       cta_label: value.ctaLabel,
       cta_url: value.ctaUrl,
+      custom_price:
+        value.customPrice != null
+          ? CustomCardPriceSerializer.serialize(value.customPrice)
+          : undefined,
       free: value.free,
       hide_price: value.hidePrice,
       highlights: value.highlights,

@@ -65,6 +65,11 @@ export interface DocumentLine {
    * `quantity`. Absent as `quantity` is.
    */
   unitPrice?: string | undefined;
+  /**
+   * `unit_price` is a rate of `quantity`, an amount of money: `0.029` bills 2.9% of it.
+   * Present on such a line only.
+   */
+  unitPriceIsRate?: boolean | undefined;
 }
 
 /** Converts `DocumentLine` values from (`parse`) and to (`serialize`) their JSON form. */
@@ -93,6 +98,7 @@ export const DocumentLineSerializer = {
         "taxable_amount",
         "total",
         "unit_price",
+        "unit_price_is_rate",
       ]),
       amount: decodeInteger(json["amount"], path, "amount"),
       billing:
@@ -152,6 +158,10 @@ export const DocumentLineSerializer = {
         json["unit_price"] != null
           ? decodeString(json["unit_price"], path, "unit_price")
           : undefined,
+      unitPriceIsRate:
+        json["unit_price_is_rate"] != null
+          ? decodeBoolean(json["unit_price_is_rate"], path, "unit_price_is_rate")
+          : undefined,
     };
   },
 
@@ -178,6 +188,7 @@ export const DocumentLineSerializer = {
         "taxableAmount",
         "total",
         "unitPrice",
+        "unitPriceIsRate",
       ]),
       amount: value.amount,
       billing:
@@ -209,6 +220,7 @@ export const DocumentLineSerializer = {
       taxable_amount: value.taxableAmount,
       total: value.total,
       unit_price: value.unitPrice,
+      unit_price_is_rate: value.unitPriceIsRate,
     };
   },
 };
