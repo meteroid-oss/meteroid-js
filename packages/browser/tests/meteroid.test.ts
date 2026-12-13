@@ -104,6 +104,70 @@ test("features are answered from the snapshot, and listeners told of each change
   assert.equal(meteroid.check("nope").allowed, false);
 });
 
+function limitFeature(code: string, level: Record<string, unknown>, value: Record<string, unknown> = { type: "limit", limit: "10" }) {
+  return {
+    custom_properties: {},
+    feature: { code, id: `feat_${code}` },
+    included_by: "plan",
+    levels: [{ level: "customer", primary: true, value, ...level }],
+    name: code,
+    type: "limit",
+    value,
+  };
+}
+
+test("check answers by the server's rules: policy, grace, requested units, credits, unread usage", async () => {
+  const policy = (atLimit: string, gracePercent?: string) => ({ policy: { at_limit: atLimit, resets: { type: "never" }, ...(gracePercent ? { grace_percent: gracePercent } : {}) } });
+  const snapshot = {
+    ...SNAPSHOT,
+    warnings: ["usage_unavailable"],
+    entitlements: [
+      limitFeature("seats", { used: "10", ...policy("deny_new") }),
+      limitFeature("graced", { used: "10", ...policy("deny", "20") }),
+      limitFeature("billed", { used: "12", ...policy("allow_and_bill") }),
+      limitFeature("near", { used: "9.6", ...policy("deny") }),
+      limitFeature("unread", policy("deny")),
+      limitFeature("credits", { remaining: "5", ...policy("deny") }, { type: "on" }),
+      limitFeature("resourced", { reason: "resource_required" }),
+    ],
+  };
+  const { fetch } = server([{ status: 200, body: snapshot }]);
+  const meteroid = createMeteroid({ autoRefresh: false, fetch, getToken: () => "tok" });
+  await meteroid.refresh();
+  const answer = (feature: string, requested?: number) => {
+    const { allowed, reason, nearLimit, inOverage } = meteroid.check(feature, { requested });
+    return { allowed, reason, nearLimit, inOverage };
+  };
+  assert.deepEqual(answer("seats"), { allowed: false, reason: "limit_reached", nearLimit: true, inOverage: false });
+  assert.equal(answer("graced").allowed, true, "10 used of 10, 20% grace");
+  assert.equal(answer("graced", 2).allowed, true);
+  assert.equal(answer("graced", 3).reason, "limit_reached");
+  assert.deepEqual(answer("billed"), { allowed: true, reason: undefined, nearLimit: false, inOverage: true });
+  assert.deepEqual(answer("near"), { allowed: false, reason: "limit_reached", nearLimit: true, inOverage: false });
+  assert.equal(answer("near", 0.4).allowed, true);
+  assert.equal(answer("unread").reason, "usage_unavailable", "fails closed, as the server");
+  assert.equal(answer("credits", 5).allowed, true);
+  assert.equal(answer("credits", 6).reason, "credit_exhausted");
+  assert.equal(answer("resourced").reason, "resource_required");
+  assert.equal(answer("nope").reason, "not_entitled");
+});
+
+test("a refresh revalidates the snapshot by its etag, keeping it on a 304", async () => {
+  const calls: (string | null)[] = [];
+  const fetch = async (_input: string | URL | Request, init?: RequestInit) => {
+    calls.push(new Headers(init?.headers).get("if-none-match"));
+    return calls.length === 1
+      ? new Response(JSON.stringify(SNAPSHOT), { status: 200, headers: { "content-type": "application/json", etag: "e1" } })
+      : new Response(null, { status: 304, headers: { etag: "e1" } });
+  };
+  const meteroid = createMeteroid({ autoRefresh: false, fetch, getToken: () => "tok", maxRetries: 0 });
+  await meteroid.refresh();
+  await meteroid.refresh();
+  assert.deepEqual(calls, [null, "e1"]);
+  assert.equal(meteroid.getSnapshot().status, "ready");
+  assert.equal(meteroid.check("sso").allowed, true);
+});
+
 test("a publishable key reads anonymously, without a token", async () => {
   const { calls, fetch } = server([{ status: 200, body: { family: { id: "pf_1", code: "cloud" }, name: "Cloud", currency: "EUR", options: [], currencies: [], cards: [] } }]);
   const meteroid = createMeteroid({ fetch, publishableKey: "pk_test" });

@@ -33,12 +33,18 @@ export function useEntitlements(): MeteroidState & { refresh: () => Promise<void
   return { ...state, refresh };
 }
 
-/** One feature (code or id), answered from the snapshot without a request. */
-export function useEntitlement(feature: string): FeatureAccess & { loading: boolean } {
+/**
+ * One feature (code or id) for `requested` more units, answered from the snapshot without a
+ * request. `loading` until the first snapshot, or while the client is being created.
+ */
+export function useEntitlement(feature: string, { requested }: { requested?: number | undefined } = {}): FeatureAccess & { loading: boolean } {
   const meteroid = useMeteroid();
   const state = useEntitlements();
-  const access = meteroid && state.entitlements ? meteroid.check(feature) : { feature, allowed: false };
-  return { ...access, loading: !state.entitlements && state.status !== "error" };
+  const access: FeatureAccess =
+    meteroid && state.entitlements
+      ? meteroid.check(feature, { requested })
+      : { feature, allowed: false, nearLimit: false, inOverage: false };
+  return { ...access, loading: !meteroid || (!state.entitlements && state.status === "loading") };
 }
 
 export type Resource<T> = {
@@ -57,10 +63,14 @@ export function useResource<T>(load: (meteroid: Meteroid) => Promise<T>, key: st
     error: undefined,
     loading: true,
   });
+  const loaded = useRef<{ meteroid: Meteroid; key: string } | undefined>(undefined);
   useEffect(() => {
     if (!meteroid) return;
     let live = true;
-    setState((s) => ({ ...s, loading: true }));
+    const same = loaded.current?.meteroid === meteroid && loaded.current.key === key;
+    loaded.current = { meteroid, key };
+    // Another customer's or another key's data is not shown while this one loads.
+    setState((s) => (same ? { ...s, loading: true } : { data: undefined, error: undefined, loading: true }));
     load(meteroid).then(
       (data) => live && setState({ data, error: undefined, loading: false }),
       (error: unknown) => live && setState((s) => ({ ...s, error, loading: false })),
@@ -161,21 +171,27 @@ export function usePlanChange(subscriptionId: string | undefined, { redirect = t
     [meteroid, subscriptionId, run],
   );
   const change = state.change;
+  const confirming = useRef<Promise<PlanChangeResult | undefined> | undefined>(undefined);
   const confirm = useCallback(() => {
     if (!meteroid || !subscriptionId || !change) return Promise.resolve(undefined);
-    return run(
+    // A second click while the first is in flight gets the same answer, not a second change.
+    confirming.current ??= run(
       "confirming",
       async () => {
         const result = await meteroid.use(PlanChanges).confirm(subscriptionId, change);
         if (result.status === "checkout_required" && result.checkoutUrl && redirect) location.assign(result.checkoutUrl);
-        else if (result.status === "completed") await meteroid.refresh();
+        else if (result.status === "completed") await meteroid.refresh().catch(() => undefined);
         return result;
       },
       (result) => ({ status: "done", result }),
-    );
+    ).finally(() => {
+      confirming.current = undefined;
+    });
+    return confirming.current;
   }, [meteroid, subscriptionId, change, redirect, run]);
   const reset = useCallback(() => {
     latest.current++;
+    confirming.current = undefined;
     setState({ status: "idle" });
   }, []);
   return { ...state, select, confirm, reset };

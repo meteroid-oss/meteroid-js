@@ -50,6 +50,7 @@ export type EmbedMessage =
 
 export type EmbedHandle = { destroy(): void };
 
+const LOAD_TIMEOUT_MS = 15_000;
 const OUTCOMES: readonly CancelFlowOutcome[] = ["saved", "contact_requested", "cancelled", "closed"];
 
 /** The iframe URL of a view of the portal at `portalUrl`, for `token`. */
@@ -76,7 +77,7 @@ export function embedUrl(portalUrl: string, token: string, options: EmbedOptions
 function listen(iframe: HTMLIFrameElement, origin: string, handle: (message: EmbedMessage) => void): () => void {
   const onMessage = (event: MessageEvent) => {
     if (event.origin !== origin) return;
-    if (iframe.contentWindow && event.source !== iframe.contentWindow) return;
+    if (!iframe.contentWindow || event.source !== iframe.contentWindow) return;
     const data = event.data as { type?: unknown } | null;
     if (typeof data?.type === "string" && data.type.startsWith("meteroid:")) handle(data as EmbedMessage);
   };
@@ -142,17 +143,36 @@ export async function openCancelFlow(
     colorScheme: "normal",
     zIndex: "2147483647",
   });
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const overflow = document.body.style.overflow;
-    const stop = listen(iframe, new URL(src).origin, (message) => {
-      if (message.type !== "meteroid:cancel-flow") return;
+    const close = () => {
       stop();
+      clearTimeout(timer);
+      removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
       iframe.remove();
       void meteroid.refresh().catch(() => undefined);
+    };
+    const stop = listen(iframe, new URL(src).origin, (message) => {
+      if (message.type !== "meteroid:cancel-flow") return;
+      close();
       const outcome = OUTCOMES.includes(message.outcome) ? message.outcome : "closed";
       resolve(typeof message.effectiveDate === "string" ? { outcome, effectiveDate: message.effectiveDate } : { outcome });
     });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      close();
+      resolve({ outcome: "closed" });
+    };
+    const timer = setTimeout(() => {
+      close();
+      reject(new Error("The cancel flow did not load"));
+    }, LOAD_TIMEOUT_MS);
+    iframe.addEventListener("load", () => {
+      clearTimeout(timer);
+      iframe.focus();
+    });
+    addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     document.body.appendChild(iframe);
   });

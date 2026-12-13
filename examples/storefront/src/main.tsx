@@ -31,6 +31,9 @@ function Account() {
     <section>
       <h2 data-testid="customer">{customer.data?.name ?? "loading"}</h2>
       <p data-testid="entitlements-status">{entitlements.status}</p>
+      <button type="button" onClick={() => void entitlements.refresh()}>
+        Refresh entitlements
+      </button>
       <ul data-testid="subscriptions">
         {subscriptions.data?.map((s) => (
           <li key={s.id}>

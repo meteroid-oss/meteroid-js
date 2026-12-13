@@ -6,6 +6,8 @@ import { useMeteroid } from "./provider.js";
 export type GateProps = {
   /** Feature code or id. */
   feature: string;
+  /** The units about to be used; 1 by default. */
+  requested?: number | undefined;
   /** Shown when the customer is not entitled. */
   fallback?: ReactNode;
   /** Shown until the entitlements are loaded; `fallback` by default. */
@@ -14,8 +16,8 @@ export type GateProps = {
 };
 
 /** Renders its children when the customer is entitled to `feature`. */
-export function Gate({ feature, fallback = null, loading, children }: GateProps) {
-  const access = useEntitlement(feature);
+export function Gate({ feature, requested, fallback = null, loading, children }: GateProps) {
+  const access = useEntitlement(feature, { requested });
   if (access.loading) return <>{loading === undefined ? fallback : loading}</>;
   return <>{access.allowed ? children : fallback}</>;
 }
