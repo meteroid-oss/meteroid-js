@@ -30,6 +30,11 @@ jobs:
       METEROID_FAMILY: ${{ vars.METEROID_E2E_FAMILY }}
       METEROID_FEATURE: ${{ vars.METEROID_E2E_FEATURE }}
     steps:
+      - if: env.METEROID_SECRET_KEY == ''
+        run: |
+          msg="E2E not run: set the METEROID_E2E_SECRET_KEY secret and the METEROID_E2E_* variables (see the top of this file)."
+          echo "::warning::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v5
         if: env.METEROID_SECRET_KEY != ''
       - uses: actions/setup-node@v5

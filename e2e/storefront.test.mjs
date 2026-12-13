@@ -70,6 +70,11 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     await current.waitFor();
     assert.equal(await current.isDisabled(), true);
 
+    const revalidated = page.waitForResponse((r) => r.url().startsWith(`${API}/api/client/v2/entitlements`) && r.status() === 304);
+    await page.getByRole("button", { name: "Refresh entitlements" }).click();
+    await revalidated;
+    assert.equal(await text("gate"), "unlocked", "a 304 keeps the snapshot");
+
     const paths = calls.map((c) => `${c.method} ${new URL(c.url).pathname}`);
     for (const path of ["/customer", "/entitlements", "/subscriptions", "/invoices", PRICING]) {
       assert.ok(paths.includes(`GET /api/client/v2${path}`), `${path} in ${paths}`);
@@ -89,7 +94,10 @@ describe("storefront", { skip: missing.length ? `set ${missing.join(", ")}` : fa
     await page.getByRole("button", { name: "Current plan" }).waitFor();
     const other = page.getByRole("button", { name: /^(Upgrade|Downgrade)$/ }).first();
     if ((await other.count()) === 0) return t.skip("no other plan on the pricing page");
+    const previewed = page.waitForResponse((r) => r.url().endsWith("/plan-change/preview"));
     await other.click();
+    // Self-service plan change is in the Enterprise edition: an open-source instance answers 404.
+    if ((await previewed).status() === 404) return t.skip("plan change is not served by this instance (Enterprise edition)");
     const preview = page.getByTestId("plan-change-preview");
     await preview.waitFor();
     const text = await preview.textContent();

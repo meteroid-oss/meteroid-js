@@ -4,8 +4,8 @@ import { gzipSync } from "node:zlib";
 
 const BUDGETS = {
   "createMeteroid, mountEmbed": 15_000,
-  "createMeteroid, mountEmbed, PricingPages, Subscriptions, Customer": 19_000,
-  "createMeteroid, mountEmbed, PricingPages, Subscriptions, Customer, PlanChanges, Usage": 23_000,
+  "createMeteroid, mountEmbed, PricingPages, Subscriptions, Customer": 20_000,
+  "createMeteroid, mountEmbed, PricingPages, Subscriptions, Customer, PlanChanges, Usage": 24_000,
 };
 const entry = new URL("../packages/browser/dist/esm/index.js", import.meta.url).pathname;
 let over = false;

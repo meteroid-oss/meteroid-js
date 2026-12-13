@@ -14,7 +14,7 @@ const ENTITLEMENTS = {
       custom_properties: {},
       feature: { code: "sso", id: "feat_1" },
       included_by: "customer",
-      levels: [{ level: "customer", primary: true }],
+      levels: [{ level: "customer", primary: true, value: { type: "on" } }],
       name: "SSO",
       type: "boolean",
       value: { type: "on" },
@@ -23,7 +23,7 @@ const ENTITLEMENTS = {
       custom_properties: {},
       feature: { code: "api_calls", id: "feat_2" },
       included_by: "customer",
-      levels: [{ level: "customer", primary: true, used: "250", remaining: "750" }],
+      levels: [{ level: "customer", primary: true, used: "250", value: { type: "limit", limit: "1000" } }],
       name: "API calls",
       type: "limit",
       value: { type: "limit", limit: "1000" },
@@ -157,6 +157,18 @@ describe("@meteroid/react", () => {
       'POST /api/client/v2/subscriptions/sub_1/plan-change/preview {"plan":"pro"}',
       'POST /api/client/v2/subscriptions/sub_1/plan-change {"plan":"pro"}',
     ]);
+  });
+
+  it("gates with a publishable key alone: no entitlements, so the fallback, never loading", async () => {
+    render(
+      <MeteroidProvider publishableKey="pk_test" apiUrl="http://localhost:1">
+        <Gate feature="sso" fallback={<span>upgrade</span>} loading={<span>checking</span>}>
+          <span>sso settings</span>
+        </Gate>
+      </MeteroidProvider>,
+    );
+    await screen.findByText("upgrade");
+    expect(screen.queryByText("checking")).toBeNull();
   });
 
   it("reads a resource once the client exists", async () => {
