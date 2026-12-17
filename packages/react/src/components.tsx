@@ -98,7 +98,9 @@ export function BillingEmbed({ style, ...options }: BillingEmbedProps) {
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useRef(options.onNavigate);
   navigate.current = options.onNavigate;
-  const { onNavigate, ...settings } = options;
+  const paymentMethod = useRef(options.onPaymentMethod);
+  paymentMethod.current = options.onPaymentMethod;
+  const { onNavigate, onPaymentMethod: _, ...settings } = options;
   const key = JSON.stringify(settings);
   useEffect(() => {
     const el = ref.current;
@@ -108,6 +110,7 @@ export function BillingEmbed({ style, ...options }: BillingEmbedProps) {
     void mountEmbed(meteroid, el, {
       ...settings,
       onNavigate: onNavigate ? (target) => navigate.current?.(target) : undefined,
+      onPaymentMethod: (event) => paymentMethod.current?.(event),
     }).then((handle) => {
       if (live) destroy = () => handle.destroy();
       else handle.destroy();

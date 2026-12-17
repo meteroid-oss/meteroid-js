@@ -33,6 +33,14 @@ export type EmbedOptions = EmbedAppearance & {
   subscriptionId?: string | undefined;
   /** Handles the embed's navigation (`portal`, `subscriptions`, `usage`, `invoices`, `settings`) instead of a new tab. */
   onNavigate?: ((target: string) => void) | undefined;
+  /** A card or mandate set up on a provider's page (opened in a new tab) arrived. */
+  onPaymentMethod?: ((event: PaymentMethodEvent) => void) | undefined;
+};
+
+export type PaymentMethodEvent = {
+  /** `processing` while the provider confirms it. */
+  status: "succeeded" | "processing";
+  paymentMethodId?: string | undefined;
 };
 
 export type CancelFlowOutcome = "saved" | "contact_requested" | "cancelled" | "closed";
@@ -46,7 +54,8 @@ export type CancelFlowResult = {
 export type EmbedMessage =
   | { type: "meteroid:resize"; height: number }
   | { type: "meteroid:navigate"; target: string }
-  | { type: "meteroid:cancel-flow"; outcome: CancelFlowOutcome; effectiveDate?: string };
+  | { type: "meteroid:cancel-flow"; outcome: CancelFlowOutcome; effectiveDate?: string }
+  | { type: "meteroid:payment-method"; status: PaymentMethodEvent["status"]; paymentMethodId?: string };
 
 export type EmbedHandle = { destroy(): void };
 
@@ -113,6 +122,12 @@ export async function mountEmbed(
       options.onNavigate?.(message.target);
     } else if (message.type === "meteroid:cancel-flow") {
       void meteroid.refresh().catch(() => undefined);
+    } else if (message.type === "meteroid:payment-method") {
+      void meteroid.refresh().catch(() => undefined);
+      const status = message.status === "succeeded" ? "succeeded" : "processing";
+      options.onPaymentMethod?.(
+        typeof message.paymentMethodId === "string" ? { status, paymentMethodId: message.paymentMethodId } : { status },
+      );
     }
   });
   container.appendChild(iframe);

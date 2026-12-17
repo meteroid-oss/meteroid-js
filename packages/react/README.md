@@ -45,6 +45,8 @@ function Plans({ subscriptionId }: { subscriptionId: string }) {
   (`{ redirect: false }` to handle `result.checkoutUrl` yourself); the entitlements refresh once a
   change is in force.
 - `useUsage(subscriptionId)`: the usage of each metric the subscription bills, this period.
+- `<BillingEmbed onPaymentMethod={…}>` hears of a card or mandate set up on a provider's page,
+  which opens in a new tab; the entitlements refresh with it.
 - `useCancelFlow()` opens a subscription's cancel flow over the page and resolves with how it ended.
 - Without a signed-in customer, `<MeteroidProvider publishableKey="pk_…">` renders
   `<PricingTable>` for anyone.
