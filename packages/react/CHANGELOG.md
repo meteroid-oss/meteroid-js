@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.3](https://github.com/meteroid-oss/meteroid-js/compare/react/v0.1.2...react/v0.1.3) (2026-12-17)
+
+
+### Features
+
+* **embed:** onPaymentMethod, when a method set up in a provider tab arrives ([#9](https://github.com/meteroid-oss/meteroid-js/issues/9)) ([3012608](https://github.com/meteroid-oss/meteroid-js/commit/3012608fca5d63f5014504295b6521ccf8ab7ada))
+
+
+### Bug Fixes
+
+* check() by the server's rules, ETag revalidation, a Gate that leaves loading, a safer cancel flow ([#7](https://github.com/meteroid-oss/meteroid-js/issues/7)) ([31a3bf8](https://github.com/meteroid-oss/meteroid-js/commit/31a3bf88209719f3035ca53af5ed60db0d8895a7))
+
 ## [0.1.2](https://github.com/meteroid-oss/meteroid-js/compare/react/v0.1.1...react/v0.1.2) (2026-12-12)
 
 
