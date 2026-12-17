@@ -33,13 +33,15 @@ export type EmbedOptions = EmbedAppearance & {
   subscriptionId?: string | undefined;
   /** Handles the embed's navigation (`portal`, `subscriptions`, `usage`, `invoices`, `settings`) instead of a new tab. */
   onNavigate?: ((target: string) => void) | undefined;
-  /** A card or mandate set up on a provider's page (opened in a new tab) arrived. */
+  /** How a card or mandate set-up on a provider's page (opened in a new tab) ended. */
   onPaymentMethod?: ((event: PaymentMethodEvent) => void) | undefined;
 };
 
+export type PaymentMethodStatus = "succeeded" | "processing" | "failed" | "canceled";
+
 export type PaymentMethodEvent = {
-  /** `processing` while the provider confirms it. */
-  status: "succeeded" | "processing";
+  /** As a `return_url`'s `meteroid_status`: `processing` while the provider confirms it. */
+  status: PaymentMethodStatus;
   paymentMethodId?: string | undefined;
 };
 
@@ -55,11 +57,12 @@ export type EmbedMessage =
   | { type: "meteroid:resize"; height: number }
   | { type: "meteroid:navigate"; target: string }
   | { type: "meteroid:cancel-flow"; outcome: CancelFlowOutcome; effectiveDate?: string }
-  | { type: "meteroid:payment-method"; status: PaymentMethodEvent["status"]; paymentMethodId?: string };
+  | { type: "meteroid:payment-method"; status: PaymentMethodStatus; paymentMethodId?: string };
 
 export type EmbedHandle = { destroy(): void };
 
 const LOAD_TIMEOUT_MS = 15_000;
+const STATUSES: readonly PaymentMethodStatus[] = ["succeeded", "processing", "failed", "canceled"];
 const OUTCOMES: readonly CancelFlowOutcome[] = ["saved", "contact_requested", "cancelled", "closed"];
 
 /** The iframe URL of a view of the portal at `portalUrl`, for `token`. */
@@ -123,8 +126,8 @@ export async function mountEmbed(
     } else if (message.type === "meteroid:cancel-flow") {
       void meteroid.refresh().catch(() => undefined);
     } else if (message.type === "meteroid:payment-method") {
-      void meteroid.refresh().catch(() => undefined);
-      const status = message.status === "succeeded" ? "succeeded" : "processing";
+      const status = STATUSES.includes(message.status) ? message.status : "failed";
+      if (status === "succeeded" || status === "processing") void meteroid.refresh().catch(() => undefined);
       options.onPaymentMethod?.(
         typeof message.paymentMethodId === "string" ? { status, paymentMethodId: message.paymentMethodId } : { status },
       );
