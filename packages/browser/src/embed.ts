@@ -113,7 +113,14 @@ export async function mountEmbed(
   const { url, token } = await meteroid.portal();
   const src = embedUrl(url, token, options);
   const iframe = frame(src, "Billing");
-  Object.assign(iframe.style, { width: "100%", border: "none", display: "block", height: `${options.height ?? 240}px` });
+  // `normal` as the embed's root: a host page in a dark `color-scheme` would otherwise get an opaque canvas.
+  Object.assign(iframe.style, {
+    width: "100%",
+    border: "none",
+    display: "block",
+    colorScheme: "normal",
+    height: `${options.height ?? 240}px`,
+  });
   if (options.className) iframe.className = options.className;
   const stop = listen(iframe, new URL(src).origin, (message) => {
     if (message.type === "meteroid:resize" && typeof message.height === "number") {
