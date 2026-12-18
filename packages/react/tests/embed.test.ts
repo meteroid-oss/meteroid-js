@@ -30,6 +30,20 @@ it("tells the page a payment method set up in a provider tab arrived, and refres
   expect(meteroid.refresh).toHaveBeenCalledTimes(2);
 });
 
+it("tells the page a set-up failed or was left, without refreshing", async () => {
+  const meteroid = fakeMeteroid();
+  const seen: PaymentMethodEvent[] = [];
+  const container = document.body.appendChild(document.createElement("div"));
+  await mountEmbed(meteroid, container, { onPaymentMethod: (e) => seen.push(e) });
+  const iframe = container.querySelector("iframe")!;
+
+  post(iframe, { type: "meteroid:payment-method", status: "failed" });
+  post(iframe, { type: "meteroid:payment-method", status: "canceled" });
+
+  expect(seen).toEqual([{ status: "failed" }, { status: "canceled" }]);
+  expect(meteroid.refresh).not.toHaveBeenCalled();
+});
+
 it("ignores the message from another origin", async () => {
   const meteroid = fakeMeteroid();
   const onPaymentMethod = vi.fn();
