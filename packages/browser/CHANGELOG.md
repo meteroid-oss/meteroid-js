@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.4](https://github.com/meteroid-oss/meteroid-js/compare/browser/v0.1.3...browser/v0.1.4) (2026-12-18)
+
+
+### Features
+
+* **embed:** onPaymentMethod reports failed and canceled set-ups too ([#10](https://github.com/meteroid-oss/meteroid-js/issues/10)) ([f00c030](https://github.com/meteroid-oss/meteroid-js/commit/f00c03003fae2404466bd9dc4c84b11b0112ef2d))
+
+
+### Bug Fixes
+
+* **embed:** transparent on a page in a dark color-scheme ([#11](https://github.com/meteroid-oss/meteroid-js/issues/11)) ([21a638c](https://github.com/meteroid-oss/meteroid-js/commit/21a638cc0ecc3bcc434fbbf06f2a16f0411f4f7c))
+
 ## [0.1.3](https://github.com/meteroid-oss/meteroid-js/compare/browser/v0.1.2...browser/v0.1.3) (2026-12-17)
 
 

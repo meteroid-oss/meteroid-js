@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/meteroid-oss/meteroid-js/compare/react/v0.1.3...react/v0.1.4) (2026-12-18)
+
+
+### Features
+
+* **embed:** onPaymentMethod reports failed and canceled set-ups too ([#10](https://github.com/meteroid-oss/meteroid-js/issues/10)) ([f00c030](https://github.com/meteroid-oss/meteroid-js/commit/f00c03003fae2404466bd9dc4c84b11b0112ef2d))
+
 ## [0.1.3](https://github.com/meteroid-oss/meteroid-js/compare/react/v0.1.2...react/v0.1.3) (2026-12-17)
 
 
