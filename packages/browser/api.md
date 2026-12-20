@@ -35,6 +35,8 @@ A method answering a file gives a `BinaryResponse`, its body unread: `bytes()`, 
 | Method | Request | Returns |
 | --- | --- | --- |
 | `client.customer.retrieve(): APIPromise<ClientCustomer>` | `GET /api/client/v2/customer` | [`ClientCustomer`](src/models/clientCustomer.ts) |
+| `client.customer.listClientPaymentMethodOptions(): APIPromise<PaymentMethodOptionList>` | `GET /api/client/v2/payment-method-options` | [`PaymentMethodOptionList`](src/models/paymentMethodOptionList.ts) |
+| `client.customer.createClientPaymentMethodSetup(paymentMethodSetupInput: PaymentMethodSetupInput): APIPromise<PaymentMethodSetup>` | `POST /api/client/v2/payment-method-setups` | [`PaymentMethodSetup`](src/models/paymentMethodSetup.ts) |
 
 ## Entitlements
 
